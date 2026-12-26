@@ -64,6 +64,17 @@ async function prerender() {
       /<meta name="twitter:description" content="[^"]*" \/>/,
       `<meta name="twitter:description" content="${escapedDesc}" />`
     );
+    if (meta.ogImage) {
+      const escapedOgImage = escapeHtmlAttr(meta.ogImage);
+      html = html.replace(
+        /<meta property="og:image" content="[^"]*" \/>/,
+        `<meta property="og:image" content="${escapedOgImage}" />`
+      );
+      html = html.replace(
+        /<meta name="twitter:image" content="[^"]*" \/>/,
+        `<meta name="twitter:image" content="${escapedOgImage}" />`
+      );
+    }
     html = html.replace(
       /<meta name="geo\.placename" content="[^"]*" \/>/,
       `<meta name="geo.placename" content="${escapeHtmlAttr(meta.geoPlacename)}" />`

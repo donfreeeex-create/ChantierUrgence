@@ -470,6 +470,7 @@ export interface RouteMeta {
   badgeText: string;
   geoPosition: string;
   geoPlacename: string;
+  ogImage?: string;
   machine?: MachineConfig;
   city?: CityConfig;
   jsonLd: Record<string, unknown>;
@@ -701,6 +702,8 @@ export function getRouteMeta(rawPath: string): RouteMeta {
     const h1Sub = `${matchedMachine.name} (${matchedMachine.brands}) disponible immédiatement sur Had Soualem, Province de Berrechid, Province de Settat, Région d’El Jadida et Jorf Lasfar.`;
 
     const fullAreaServed = buildFullRegionalAreaServed();
+    const isManitouHub = matchedMachine.slug === 'location-manitou';
+    const manitouImageUrl = `${BASE_URL}/images/location-manitou-maroc.webp`;
 
     const jsonLd = {
       '@context': 'https://schema.org',
@@ -751,6 +754,7 @@ export function getRouteMeta(rawPath: string): RouteMeta {
           url: canonicalUrl,
           serviceType: matchedMachine.serviceType,
           description: matchedMachine.description,
+          ...(isManitouHub ? { image: { '@id': `${canonicalUrl}#image` } } : {}),
           provider: {
             '@id': BUSINESS_ID
           },
@@ -779,6 +783,22 @@ export function getRouteMeta(rawPath: string): RouteMeta {
             }))
           }
         },
+        ...(isManitouHub
+          ? [
+              {
+                '@type': 'ImageObject',
+                '@id': `${canonicalUrl}#image`,
+                url: manitouImageUrl,
+                contentUrl: manitouImageUrl,
+                width: 1000,
+                height: 750,
+                encodingFormat: 'image/webp',
+                name: 'Location Manitou',
+                caption:
+                  'Location Manitou (télescopique 14m, 17m, 18m) et Clark avec chauffeur qualifié. Disponibilité rapide 24/7 à Casablanca, Berrechid, Settat et El Jadida.'
+              }
+            ]
+          : []),
         {
           '@type': 'BreadcrumbList',
           itemListElement: [
@@ -810,6 +830,7 @@ export function getRouteMeta(rawPath: string): RouteMeta {
       badgeText: 'URGENCE DÉPANNAGE 24/7',
       geoPosition: '33.4111;-7.8425',
       geoPlacename: 'Casablanca-Settat, Maroc',
+      ...(isManitouHub ? { ogImage: manitouImageUrl } : {}),
       machine: matchedMachine,
       jsonLd
     };
