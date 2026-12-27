@@ -54,6 +54,9 @@ export default function App({ initialPath }: AppProps) {
     setMetaTag('meta[property="og:description"]', 'content', routeMeta.description);
     setMetaTag('meta[name="twitter:title"]', 'content', routeMeta.title);
     setMetaTag('meta[name="twitter:description"]', 'content', routeMeta.description);
+    const defaultOgImage = 'https://www.chantierurgence.com/favicon.png';
+    setMetaTag('meta[property="og:image"]', 'content', routeMeta.ogImage || defaultOgImage);
+    setMetaTag('meta[name="twitter:image"]', 'content', routeMeta.ogImage || defaultOgImage);
     setMetaTag('meta[name="geo.placename"]', 'content', routeMeta.geoPlacename);
     setMetaTag('meta[name="geo.position"]', 'content', routeMeta.geoPosition);
     setMetaTag('meta[name="ICBM"]', 'content', routeMeta.geoPosition.replace(';', ', '));
@@ -241,6 +244,24 @@ export default function App({ initialPath }: AppProps) {
                     ? `${activeMachine.h2Title} ${activeCity.locative}`
                     : activeMachine.h2Title}
                 </h2>
+
+                {activeMachine.slug === 'location-manitou' && !activeCity && (
+                  <figure className="mb-6">
+                    <img
+                      src="/images/location-manitou-maroc.webp"
+                      alt="Location Manitou et chariot télescopique avec chauffeur au Maroc - ChantierUrgence"
+                      title="Location Manitou"
+                      width={1000}
+                      height={750}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-auto object-cover rounded-xl"
+                    />
+                    <figcaption className="mt-2.5 text-sm text-gray-600 leading-relaxed">
+                      Location Manitou (télescopique 14m, 17m, 18m) et Clark avec chauffeur qualifié. Disponibilité rapide 24/7 à Casablanca, Berrechid, Settat et El Jadida.
+                    </figcaption>
+                  </figure>
+                )}
 
                 <p className="text-gray-700 leading-relaxed mb-4 text-base md:text-lg">
                   {activeMachine.detailedParagraph}
