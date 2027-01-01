@@ -24,73 +24,83 @@ async function prerender() {
     const meta = getRouteMeta(route);
     const appHtml = render(route);
 
-    let html = baseTemplate.replace('<!--ssr-outlet-->', appHtml);
+    let html = baseTemplate.replace('<!--ssr-outlet-->', () => appHtml);
 
     // Customize <title>, meta description, canonical, OpenGraph, Twitter, and JSON-LD Schema for each route
     const escapedTitle = escapeHtmlAttr(meta.title);
     const escapedDesc = escapeHtmlAttr(meta.description);
     const escapedCanonical = escapeHtmlAttr(meta.canonicalUrl);
+    const escapedGeoPlacename = escapeHtmlAttr(meta.geoPlacename);
+    const escapedIcbm = escapeHtmlAttr(meta.geoPosition.replace(';', ', '));
+    const escapedGeoPos = escapeHtmlAttr(meta.geoPosition);
+    const safeJsonLd = JSON.stringify(meta.jsonLd, null, 2).replace(/</g, '\\u003c');
 
-    html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapedTitle}</title>`);
+    html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapedTitle}</title>`);
     html = html.replace(
       /<meta name="title" content="[^"]*" \/>/,
-      `<meta name="title" content="${escapedTitle}" />`
+      () => `<meta name="title" content="${escapedTitle}" />`
     );
     html = html.replace(
       /<meta name="description" content="[^"]*" \/>/,
-      `<meta name="description" content="${escapedDesc}" />`
+      () => `<meta name="description" content="${escapedDesc}" />`
     );
     html = html.replace(
       /<link rel="canonical" href="[^"]*" \/>/,
-      `<link rel="canonical" href="${escapedCanonical}" />`
+      () => `<link rel="canonical" href="${escapedCanonical}" />`
     );
     html = html.replace(
       /<meta property="og:url" content="[^"]*" \/>/,
-      `<meta property="og:url" content="${escapedCanonical}" />`
+      () => `<meta property="og:url" content="${escapedCanonical}" />`
     );
     html = html.replace(
       /<meta property="og:title" content="[^"]*" \/>/,
-      `<meta property="og:title" content="${escapedTitle}" />`
+      () => `<meta property="og:title" content="${escapedTitle}" />`
     );
     html = html.replace(
       /<meta property="og:description" content="[^"]*" \/>/,
-      `<meta property="og:description" content="${escapedDesc}" />`
+      () => `<meta property="og:description" content="${escapedDesc}" />`
     );
     html = html.replace(
       /<meta name="twitter:title" content="[^"]*" \/>/,
-      `<meta name="twitter:title" content="${escapedTitle}" />`
+      () => `<meta name="twitter:title" content="${escapedTitle}" />`
     );
     html = html.replace(
       /<meta name="twitter:description" content="[^"]*" \/>/,
-      `<meta name="twitter:description" content="${escapedDesc}" />`
+      () => `<meta name="twitter:description" content="${escapedDesc}" />`
     );
     if (meta.ogImage) {
       const escapedOgImage = escapeHtmlAttr(meta.ogImage);
       html = html.replace(
         /<meta property="og:image" content="[^"]*" \/>/,
-        `<meta property="og:image" content="${escapedOgImage}" />`
+        () => `<meta property="og:image" content="${escapedOgImage}" />`
       );
       html = html.replace(
         /<meta name="twitter:image" content="[^"]*" \/>/,
-        `<meta name="twitter:image" content="${escapedOgImage}" />`
+        () => `<meta name="twitter:image" content="${escapedOgImage}" />`
       );
     }
     html = html.replace(
       /<meta name="geo\.placename" content="[^"]*" \/>/,
-      `<meta name="geo.placename" content="${escapeHtmlAttr(meta.geoPlacename)}" />`
+      () => `<meta name="geo.placename" content="${escapedGeoPlacename}" />`
     );
     html = html.replace(
       /<meta name="geo\.position" content="[^"]*" \/>/,
-      `<meta name="geo.position" content="${escapeHtmlAttr(meta.geoPosition)}" />`
+      () => `<meta name="geo.position" content="${escapedGeoPos}" />`
     );
     html = html.replace(
       /<meta name="ICBM" content="[^"]*" \/>/,
-      `<meta name="ICBM" content="${escapeHtmlAttr(meta.geoPosition.replace(';', ', '))}" />`
+      () => `<meta name="ICBM" content="${escapedIcbm}" />`
     );
     html = html.replace(
       /<script id="json-ld-schema" type="application\/ld\+json">[\s\S]*?<\/script>/,
-      `<script id="json-ld-schema" type="application/ld+json">\n${JSON.stringify(meta.jsonLd, null, 2)}\n    </script>`
+      () => `<script id="json-ld-schema" type="application/ld+json">\n${safeJsonLd}\n    </script>`
     );
+
+    // Fail loudly if any route fails to prerender real HTML, metadata, or valid JSON-LD
+    if (!appHtml || !appHtml.includes('<h1') || html.includes('<!--ssr-outlet-->')) {
+      throw new Error(`Prerender validation failed for route "${route}": empty or unreplaced SSR body`);
+    }
+    JSON.parse(safeJsonLd);
 
     if (route === '/') {
       fs.writeFileSync(templatePath, html);
@@ -104,7 +114,7 @@ async function prerender() {
   console.log(`Successfully pre-rendered ${routes.length} static SEO routes into dist/`);
 
   // Automatically generate and write updated sitemap.xml to both public/ and dist/
-  const today = '2026-10-24';
+  const today = new Date().toISOString().slice(0, 10);
   const sitemapEntries = routes
     .map((route) => {
       const loc = route === '/' ? 'https://www.chantierurgence.com/' : `https://www.chantierurgence.com${route}`;
